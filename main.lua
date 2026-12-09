@@ -342,6 +342,25 @@ function HATelemetry:addToMainMenu(menu_items)
         text = "Test connection",
         keep_menu_open = true,
         callback = function()
+            if not NetworkMgr:isConnected() then
+                UIManager:show(InfoMessage:new{ text = "Wi-Fi is off. Turn it on first." })
+                return
+            end
+
+            local use_webhook = ha_config.webhook_id ~= nil
+                and ha_config.webhook_id ~= ""
+                and ha_config.webhook_id ~= "ColeSeuWebhookIdAqui"
+
+            if use_webhook then
+                local ok_post, _cmds, err = HAWebhook.post(ha_config, self:collect(true))
+                if ok_post then
+                    UIManager:show(InfoMessage:new{ text = "Success! (webhook)" })
+                else
+                    UIManager:show(InfoMessage:new{ text = "Failure:\n" .. tostring(err) })
+                end
+                return
+            end
+
             local ok_cfg, msg = HAClient.validate(ha_config)
             if not ok_cfg then
                 UIManager:show(InfoMessage:new{ text = "Config error: " .. msg })
